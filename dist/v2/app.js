@@ -2,7 +2,7 @@
 // shows the products, keeps the selection and the close, runs her tools, and
 // tells her the one thing to do next. It never speaks.
 import { Store } from '../js/store.js?v=66';
-import { Lovi, sessionToken } from './lovi.js?v=1';
+import { Lovi, sessionToken } from './lovi.js?v=2';
 import { Visit, WAIT } from './visit.js?v=1';
 
 const cfg = window.LOVI_CONFIG || {};

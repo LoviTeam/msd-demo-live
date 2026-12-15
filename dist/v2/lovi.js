@@ -1,8 +1,8 @@
 // LOVI's connection to Anam. She hears the customer and the model answers.
-// This file only carries events. It decides nothing about the conversation,
-// except when to stop her: a person talking stops her, the room does not.
+// This file only carries events. It decides nothing about the conversation.
+// While she is speaking the microphone stays closed, so her own voice coming
+// back from the speakers does not cut the hello.
 import { spokenCall, ownNote } from './visit.js?v=1';
-import { frameKind, bargeDecision, micAudio } from './hear.js?v=1';
 
 const sdk = import('https://esm.sh/@anam-ai/js-sdk@4.25.0');
 
@@ -41,10 +41,9 @@ export class Lovi {
     this._lastUser = '';
     this._opening = '';
     this._channel = false;
-    this._hearMs = 0;
-    this._stoppedForThem = false;
     this._inputOn = true;
-    this._micReady = false;
+    this._heardHer = false;
+    this._earFrom = 0;
   }
 
   _emit(name, ...args) {
@@ -61,8 +60,9 @@ export class Lovi {
     const ready = new Promise((resolve) => {
       client.addListener(AnamEvent.SESSION_READY, () => {
         this.live = true;
+        this._earFrom = Date.now();
+        this._setInput(false);
         this._watchVoice();
-        this._watchRoom();
         this._emit('status', 'live');
         this._sendOpening();
         resolve();
@@ -137,7 +137,9 @@ export class Lovi {
     }
 
     await client.streamToVideoElement(this.videoId);
+    this._unlockSound();
     await ready;
+    this._unlockSound();
     const retry = setInterval(() => {
       if (this._meter || !this.live) return clearInterval(retry);
       return this._watchVoice();
@@ -147,6 +149,7 @@ export class Lovi {
   _watchVoice() {
     const video = document.getElementById(this.videoId);
     const stream = video && video.srcObject;
+    this._unlockSound();
     if (!stream || !stream.getAudioTracks().length || this._meter) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     this._audio = this._audio || window.__loviAudioCtx || new AC();
@@ -159,71 +162,29 @@ export class Lovi {
       analyser.getFloatTimeDomainData(data);
       let sum = 0;
       for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
-      if (Math.sqrt(sum / data.length) > LOUD) this.lastLoudAt = Date.now();
-      this._onRoom();
+      if (Math.sqrt(sum / data.length) > LOUD) {
+        this.lastLoudAt = Date.now();
+        this._heardHer = true;
+      }
+      // The speakers put her own hello back in the microphone. Cutting her
+      // there stops the sound and leaves the words. The microphone stays
+      // closed until she has spoken and paused. A person is heard then.
+      const quiet = this.quietMs();
+      const stalled = !this._heardHer && this._earFrom && Date.now() - this._earFrom > 8000;
+      this._setInput(stalled || (this._heardHer && quiet >= 700));
     }, 50);
   }
 
-  // A second ear on the room, with the noise taken out, so a person can stop
-  // her and a hallway cannot. If the browser will not open it, her own engine
-  // keeps listening and we do not mute it.
-  async _watchRoom() {
-    if (this._micReady || !navigator.mediaDevices) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    this._audio = this._audio || window.__loviAudioCtx || new AC();
-    if (this._audio.state === 'suspended') this._audio.resume().catch(() => {});
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: micAudio(), video: false });
-      this._armRoom(stream);
-    } catch (e) {
-      const name = e && e.name;
-      if (name === 'OverconstrainedError' || name === 'TypeError' || name === 'ConstraintNotSatisfiedError') {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: micAudio({ basic: true }), video: false });
-          this._armRoom(stream);
-          return;
-        } catch (err) { console.warn('[mic]', err && err.name); }
-      } else console.warn('[mic]', name || e);
-    }
-  }
-
-  _armRoom(stream) {
-    const analyser = this._audio.createAnalyser();
-    analyser.fftSize = 1024;
-    this._audio.createMediaStreamSource(stream).connect(analyser);
-    this._room = { analyser, bins: new Uint8Array(analyser.frequencyBinCount), rate: this._audio.sampleRate || 48000 };
-    this._micReady = true;
-    console.log('[mic] voz aislada, ruido de fondo fuera, AGC apagado');
-  }
-
-  _onRoom() {
-    if (!this._room || !this.live) return;
-    this._room.analyser.getByteFrequencyData(this._room.bins);
-    const kind = frameKind(this._room.bins, this._room.rate);
-    const sheTalks = this.quietMs() < 450;
-    const decision = bargeDecision({
-      sheTalks,
-      kind,
-      voiceMs: this._hearMs,
-      dt: 50,
-      stoppedAlready: this._stoppedForThem,
-    });
-    this._hearMs = decision.voiceMs;
-    if (!sheTalks) this._stoppedForThem = false;
-    if (decision.stop) {
-      this._stoppedForThem = true;
-      this._setInput(true);
-      try { this.client.interruptPersona(); } catch (e) { console.warn('[lovi] stop', e); }
-      console.log('[mic] para: le están hablando');
-      return;
-    }
-    // While she speaks, the room stays closed until a voice holds. On their
-    // turn the microphone is open.
-    this._setInput(decision.open);
+  _unlockSound() {
+    const video = document.getElementById(this.videoId);
+    if (!video) return;
+    video.muted = false;
+    const play = video.play && video.play();
+    if (play && play.catch) play.catch(() => {});
   }
 
   _setInput(on) {
-    if (!this.client || this._inputOn === on || !this._micReady) return;
+    if (!this.client || this._inputOn === on) return;
     this._inputOn = on;
     try {
       if (on) this.client.unmuteInputAudio();
