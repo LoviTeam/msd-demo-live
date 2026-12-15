@@ -4,7 +4,7 @@
 import { copy } from '../js/locale.js?v=66';
 import { Store } from '../js/store.js?v=66';
 import { Lovi, sessionToken } from './lovi.js?v=2';
-import { Visit, WAIT } from './visit.js?v=3';
+import { Visit, WAIT } from './visit.js?v=4';
 
 const cfg = window.LOVI_CONFIG || {};
 const BUILD = String(window.LOVI_BUILD || '');
@@ -299,7 +299,7 @@ async function sendNote(session) {
     const data = await res.json().catch(() => ({}));
     if (lovi !== session) return;
     if (res.ok && data.ok && data.orderId) {
-      result = visit.placed(data.orderId);
+      result = visit.placed(data.orderId, !!data.whatsapp);
       thanksPending = !!visit.phone;
     } else console.error('[note]', res.status, data && data.error ? data.error.code : '');
   } catch (e) {

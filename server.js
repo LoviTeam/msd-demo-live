@@ -12,7 +12,7 @@ function fileFor(urlPath){let rel=decodeURIComponent((urlPath||'/').split('?')[0
 const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url||'/','http://localhost');
-    if(req.method==='GET'&&url.pathname==='/api/health'){send(res,200,JSON.stringify({status:'ok',service:'msd-demo'}));return;}
+    if(req.method==='GET'&&url.pathname==='/api/health'){send(res,200,JSON.stringify({status:'ok',service:'msd-demo',notify:notify.allowlistOpen()?'open':'restricted'}));return;}
     if(req.method==='POST'&&url.pathname==='/api/session-token'){
       const result=await require('./netlify/functions/session-token.js').handler({httpMethod:'POST',body:await readBody(req),headers:{}});
       send(res,result.statusCode||200,result.body||'',result.headers);return;
@@ -53,4 +53,4 @@ const server=http.createServer(async(req,res)=>{
     fs.createReadStream(file).pipe(res);
   }catch(e){if(e&&e.status===413){send(res,413,JSON.stringify({ok:false,error:{code:'too-large'}}));return;}console.error('[server]',e&&e.message);send(res,500,JSON.stringify({ok:false,error:{code:'server'}}));}
 });
-server.listen(PORT,()=>process.stdout.write('msd-demo listening on '+PORT+'\n'));
+server.listen(PORT,()=>process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n'));
