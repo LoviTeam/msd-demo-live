@@ -303,6 +303,15 @@ export class Visit {
     return false;
   }
 
+  beginClose() {
+    if (!this.count()) return 'The selection is empty. NEXT: Ask what it is about for the dog. One question.';
+    if (this.noteId) return 'The note is already saved. NEXT: Say goodbye. Do not ask another question.';
+    const fresh = !this.started;
+    this.started = true;
+    this._heard = true;
+    return this._result(fresh ? 'The customer asked on the screen to close the selection.' : 'The close is already open.', fresh);
+  }
+
   saveName(name) {
     const clean = cleanNameCandidate(name);
     if (!clean) {

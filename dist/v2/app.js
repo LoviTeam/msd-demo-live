@@ -3,7 +3,7 @@
 // tells her the one thing to do next. It never speaks.
 import { Store } from '../js/store.js?v=66';
 import { Lovi, sessionToken } from './lovi.js?v=2';
-import { Visit, WAIT } from './visit.js?v=1';
+import { Visit, WAIT } from './visit.js?v=2';
 
 const cfg = window.LOVI_CONFIG || {};
 const BUILD = String(window.LOVI_BUILD || '');
@@ -68,7 +68,25 @@ let nudges = 0;
 let unanswered = 0;
 const waitingForCustomer = new Set();
 
-function show(node, text) { if (node) node.textContent = text || ''; }
+function show(node, text) {
+  if (!node) return;
+  node.textContent = text || '';
+  node.classList.toggle('show', !!text);
+}
+
+let spotlightTimer = 0;
+function spotlight(id) {
+  if (!id) return;
+  store.focusProduct(id);
+  clearTimeout(spotlightTimer);
+  spotlightTimer = setTimeout(() => {
+    if (store._focusedId === id) store.clearFocus();
+  }, 2200);
+}
+function releaseSpotlight() {
+  clearTimeout(spotlightTimer);
+  store.clearFocus();
+}
 
 function setStatus(mode, text) {
   if (el.dot) el.dot.dataset.mode = mode || '';
@@ -150,13 +168,14 @@ function renderClose() {
 const tools = {
   save_name: ({ name }) => visit.saveName(name),
   show_product: ({ id }) => {
-    store.focusProduct(id);
+    spotlight(id);
     visit.show(id);
     return '';
   },
   set_selection: ({ items }) => {
     const result = visit.setSelection(items);
-    if (visit.offered) store.focusProduct(visit.offered);
+    if (visit.offered) spotlight(visit.offered);
+    else releaseSpotlight();
     renderClose();
     return result;
   },
@@ -164,7 +183,7 @@ const tools = {
     const step = visit.step();
     let result = await held(visit.checkout(args || {}));
     if (result === ANSWERED) result = visit.step() !== step ? visit.checkout(args || {}) : visit.again();
-    if (visit.started) store.clearFocus();
+    if (visit.started) releaseSpotlight();
     renderClose();
     return result;
   },
@@ -425,7 +444,7 @@ async function start() {
   muted = false;
   if (el.mic) el.mic.classList.remove('muted');
   const id = helloProduct();
-  if (id) store.focusProduct(id, { silent: true });
+  if (id) spotlight(id);
   hello = helloNote(id);
   pendingTurnAt = lastNoteAt = Date.now();
   session.open(hello);
@@ -449,6 +468,7 @@ async function main() {
   store.onUserCartChange = (kind, id) => {
     if (kind === 'add' && !visit.bag.get(id)) visit.bag.set(id, 1);
     if (kind === 'remove') visit.bag.set(id, 0);
+    releaseSpotlight();
     renderClose();
     if (lovi) lovi.context(`The customer changed the selection on the screen. Noted now: ${visit.names() || 'nothing'}.`);
   };
@@ -467,8 +487,11 @@ async function main() {
     if (lovi) lovi.mute(muted);
   });
   if (el.checkoutBtn) el.checkoutBtn.addEventListener('click', () => {
-    if (!lovi || !visit.count()) return;
-    note('(The customer tapped the screen to close the selection. They are done choosing. Call checkout.)');
+    if (!visit.count() || visit.noteId) return;
+    releaseSpotlight();
+    const result = visit.beginClose();
+    renderClose();
+    if (lovi && result) note(`(${result})`);
   });
   if (el.composer) el.composer.addEventListener('submit', (ev) => {
     ev.preventDefault();
