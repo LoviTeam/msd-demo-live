@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LOVI · MSD Tiergesundheit — Hunde</title>
+  <link rel="icon" type="image/png" href="/assets/lovi_full_blue.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://esm.sh" />
+  <link rel="preconnect" href="https://api.anam.ai" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=26" />
+  <script>window.LOVI_BUILD = 'msd-v2-1';</script>
+</head>
+<body class="demo-msd">
+  <div class="app">
+    <section class="avatar-pane" id="avatarPane">
+      <video id="anamVideo" class="avatar-video" autoplay playsinline muted></video>
+      <audio id="anamAudio" autoplay></audio>
+      <div class="avatar-poster" id="avatarPoster">
+        <div class="poster-orb"></div>
+      </div>
+
+      <div class="anam-retry" id="anamRetry" hidden>
+        <p>LOVI konnte nicht starten. Bitte erneut versuchen.</p>
+        <button type="button" id="anamRetryBtn">Erneut versuchen</button>
+      </div>
+
+      <button class="sound-gate" id="soundGate" type="button" aria-label="Mit LOVI sprechen">
+        <span class="sg-orb">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </span>
+        <span class="sg-text">Tippen und sprechen</span>
+        <span class="sg-sub">LOVI begrüßt Sie und hört zu · einfach sprechen</span>
+      </button>
+
+      <button class="call-again" id="callAgain" hidden>▶ Gespräch weiter</button>
+
+      <div class="ptt-intro" id="pttIntro" hidden>
+        <div class="ptt-intro-card">
+          <div class="ptt-keys">
+            <span class="kbd">space bar</span>
+            <span class="ptt-or">or</span>
+            <span class="ptt-micicon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            </span>
+          </div>
+          <p>Halten und <b>mit LOVI sprechen</b></p>
+        </div>
+      </div>
+
+      <div class="lovi-badge">
+        <img class="full" src="/assets/lovi_full_blue.png" alt="LOVI.ai — Customer Love Everywhere" />
+      </div>
+
+      <button class="mic-mode" id="micMode" type="button" hidden></button>
+
+      <div class="avatar-status" id="avatarStatus">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Einen Moment…</span>
+      </div>
+
+      <!-- Franja de conversación (27 nov, arreglo "2 líneas" de Schaer): el texto
+           de la persona, el subtítulo de LOVI, chips y composer van aquí y nunca
+           tapan al avatar. Desktop: capa compacta abajo; móvil: franja fija bajo el vídeo. -->
+      <div class="talk-strip" id="talkStrip">
+        <div class="user-msg" id="userMsg"></div>
+        <div class="thinking" id="thinking" hidden><span></span><span></span><span></span></div>
+        <div class="caption" id="caption"></div>
+        <div class="chips" id="chips"></div>
+        <form class="composer" id="composer" autocomplete="off">
+          <input id="composerInput" type="text" placeholder="Tippen oder mit LOVI sprechen…" />
+          <button type="submit" aria-label="Send">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+          </button>
+        </form>
+      </div>
+      <div class="mic-bars" id="micBars" hidden><i></i><i></i><i></i><i></i><i></i></div>
+
+      <div class="controls" id="controls" hidden>
+        <button class="ctrl" id="ctrlMic" title="Mute microphone" aria-label="Microphone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+        </button>
+        <button class="ctrl" id="ctrlRestart" title="Restart conversation" aria-label="Restart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        </button>
+        <button class="ctrl ctrl-end" id="ctrlEnd" title="End" aria-label="End">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+        </button>
+      </div>
+
+    </section>
+
+    <section class="store-pane">
+      <header class="store-header">
+        <div class="store-brand">
+          <span class="msd-mark">MSD <b>Tiergesundheit</b></span>
+        </div>
+        <div class="store-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="storeSearch" data-ui="search" type="text" placeholder="MSD Hunde" readonly />
+        </div>
+        <button class="cart-pill" id="cartPill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          <span class="cart-count" id="cartCount">0</span>
+        </button>
+      </header>
+
+      <div class="store-crumbs" id="storeCrumbs" data-ui="crumbs">Hunde › <b>Würmer, Zecken, Impfung</b></div>
+
+      <div class="store-body">
+        <main class="catalog" id="catalog"></main>
+
+        <aside class="cart" id="cart">
+          <div class="cart-head">
+            <h3 data-ui="cartTitle">Ihre Auswahl</h3>
+            <span class="cart-badge" id="cartBadge">0 items</span>
+          </div>
+          <div class="cart-items" id="cartItems">
+            <div class="cart-empty" id="cartEmpty" data-ui="empty">Die Auswahl ist leer.<br/>Sprechen Sie mit LOVI, sie notiert die Produkte für den Tierarzt.</div>
+          </div>
+          <div class="cart-foot">
+            <div class="cart-total-row">
+              <span data-ui="priceHint">Hinweis</span>
+              <span class="cart-total" id="cartTotal">auf Anfrage</span>
+            </div>
+            <button class="checkout-btn" id="checkoutBtn" data-ui="checkout" disabled>Auswahl abschließen</button>
+            <div class="checkout-form" id="checkoutForm" hidden>
+              <div class="ck-row" data-step="name"><span data-ui="name">Name</span><b id="ckName">—</b></div>
+              <div class="ck-row" data-step="fulfill"><span data-ui="way">Weg</span><b id="ckFulfill">—</b></div>
+              <div class="ck-row" data-step="email"><span data-ui="mail">E-Mail</span><b id="ckEmail">—</b></div>
+              <div class="ck-row" data-step="phone"><span data-ui="phone">Handy</span><b id="ckPhone">—</b></div>
+              <div class="ck-row" data-step="address" id="ckAddrRow" hidden><span data-ui="clinic">Praxis</span><b id="ckAddr">—</b></div>
+              <div class="ck-row" data-step="pay"><span data-ui="hint">Hinweis</span><b id="ckPay">—</b></div>
+              <div class="ck-row ck-order" data-step="done" id="ckOrderRow" hidden><span data-ui="order">Notiz</span><b id="ckOrder">—</b></div>
+            </div>
+            <div class="cart-note" data-ui="note">WhatsApp mit der Übersicht · danach ruft ein Berater an</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="presenter" id="presenter" hidden>
+    <span class="presenter-title">Guided mode</span>
+    <button data-act="restart">⟲ Restart</button>
+    <button data-act="next">▶ Next step</button>
+    <button data-act="voice">🔊 Voice on/off</button>
+    <span class="presenter-hint">Enter = next · P = hide</span>
+  </div>
+
+  <script src="config.js?v=25" onerror="window.__noConfig=true"></script>
+  <script>
+    // La cara y la voz siguen siendo las del config del sitio: no hay una
+    // elegida para MSD. Quien habla es el agente LOVI de Demos. La clave es la
+    // pública del widget, la misma que ya va en el navegador.
+    (function () {
+      var c = window.LOVI_CONFIG || (window.LOVI_CONFIG = { demo: 'msd' });
+      c.demo = 'msd';
+      c.loviTalks = true;
+      c.catalog = '/data/msd-products.json';
+      c.anam = Object.assign({}, c.anam || {}, {
+        name: 'LOVI',
+        languageCode: 'de',
+        fillerPhrases: ['Alles klar.', 'Moment.', 'Ja.', 'Mhm.', 'Gut.'],
+      });
+      c.lovi = Object.assign({}, c.lovi || {}, {
+        api: 'https://cloud.lovi.ai/functions/v1',
+        lang: 'de',
+        idWidget: '775d02b1-1e82-45aa-930c-68ce8eac1fda',
+      });
+    })();
+  </script>
+  <script>
+    // El módulo tarda en cargar. El primer toque tiene que abrir el audio
+    // dentro del gesto, o el navegador deja el vídeo mudo para siempre.
+    window.__loviWantSound = false;
+    function __loviArm() {
+      window.__loviWantSound = true;
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!window.__loviAudioCtx && AC) window.__loviAudioCtx = new AC();
+        if (window.__loviAudioCtx && window.__loviAudioCtx.state === 'suspended') window.__loviAudioCtx.resume();
+      } catch (e) {}
+      var v = document.getElementById('anamVideo');
+      if (v) {
+        v.muted = false;
+        try { var p = v.play && v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      }
+    }
+    document.addEventListener('pointerdown', __loviArm, { once: true });
+    document.addEventListener('keydown', __loviArm, { once: true });
+  </script>
+  <script type="module" src="/v2/app.js?v=2"></script>
+</body>
+</html>
