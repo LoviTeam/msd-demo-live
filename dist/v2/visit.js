@@ -243,7 +243,7 @@ export class Visit {
         return `The note is ready: ${this.names() || 'the selection'}. ${where}.${wa} Tell them that in one go${this.name ? `, to ${this.name} by name` : ''}, and ask if you should save it. After their yes, call place_note. No price and no dose.`;
       }
       default:
-        return `Thank them${this.name ? ' by name' : ''}. Tell them the selection is noted for the vet${this.whatsapp ? ', that the overview is going to WhatsApp' : ''}, and that an advisor will call. Say the vet decides what the dog gets. Say goodbye in your own words. Do not say the note number. Then say nothing more.`;
+        return `Thank them${this.name ? ' by name' : ''}. Tell them the selection is noted for the vet${this.whatsapp && this.whatsappSent ? ', that the overview is going to WhatsApp' : ''}, and that an advisor will call. Say the vet decides what the dog gets. Say goodbye in your own words. Do not say the note number. Then say nothing more.`;
     }
   }
 
@@ -476,9 +476,13 @@ export class Visit {
     return 'NOT SAVED YET: the note is on its way. There is no number yet. NEXT: Tell them in German you are noting the selection for the vet. No number, no dose, no price, no question, and nothing after that line.';
   }
 
-  placed(id) {
+  placed(id, sent) {
     this.noteId = String(id || '');
-    return `NOTE SAVED. The screen has the number. NEXT: ${this.cue()}`;
+    this.whatsappSent = !!sent;
+    const missed = this.whatsapp && !this.whatsappSent
+      ? ' The WhatsApp did NOT go out. Do not say that it was sent.'
+      : '';
+    return `NOTE SAVED. The screen has the number.${missed} NEXT: ${this.cue()}`;
   }
 
   payload() {
