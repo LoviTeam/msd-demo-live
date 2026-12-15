@@ -500,7 +500,7 @@ body.demo-msd .checkout-btn:not(:disabled):hover { filter: brightness(1.08); }
   .poster-orb { width: 140px; height: 140px; }
 
   /* ocultos en móvil (voz primero) */
-  .chips, .composer, .mic-bars, .ptt-intro, .mic-mode, .store-search, #storeSearch,
+  .composer, .mic-bars, .ptt-intro, .mic-mode, .store-search, #storeSearch,
   .presenter, .card-specs, .cart-head, .cart-note, .cart-badge, .store-sep { display: none !important; }
 
   /* branding / estado / controles — respetan notch y Dynamic Island */
@@ -654,11 +654,11 @@ body.demo-msd .cart-pill, body.demo-msd .status-dot.live { background: #00857c; 
   #caption:not(.show):empty { max-height: 0; padding: 0; border: 0; margin: 0; }
 }
 
-/* Móvil: franja fija de 128 px bajo el vídeo. El vídeo termina encima de la
-   franja; la tienda solapa 16 px el panel (margin-top: -16px), por eso la
-   franja reserva 16 px abajo. Chips y composer siguen ocultos en móvil. */
+/* Móvil: franja bajo el vídeo. El vídeo termina encima de la franja; la tienda
+   solapa 16 px el panel (margin-top: -16px), por eso la franja reserva 16 px
+   abajo. Las respuestas sugeridas van en la franja; el composer sigue oculto. */
 @media (max-width: 768px) {
-  .avatar-pane { --msd-talk-h: 128px; --msd-talk-overlap: 16px; }
+  .avatar-pane { --msd-talk-h: 188px; --msd-talk-overlap: 16px; }
   .avatar-pane .avatar-video,
   .avatar-pane .avatar-poster {
     inset: auto; top: 0; left: 0; right: 0; width: 100%;
@@ -669,6 +669,9 @@ body.demo-msd .cart-pill, body.demo-msd .status-dot.live { background: #00857c; 
     height: calc(var(--msd-talk-h) + var(--msd-talk-overlap));
     padding: 6px 0 var(--msd-talk-overlap);
     background: #05070c; border-top: 1px solid rgba(255,255,255,.06);
+  }
+  .talk-strip > .chips {
+    display: flex; flex-wrap: nowrap; margin: 0 12px 4px; padding-bottom: 2px;
   }
   .talk-strip > .user-msg { margin: 0 12px 6px; max-width: 86%; }
   .talk-strip > .caption { margin: 0 12px 2px; }

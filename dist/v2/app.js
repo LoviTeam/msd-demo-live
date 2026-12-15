@@ -166,8 +166,7 @@ async function chipAction(label) {
     visit._placeYes = true;
     visit.lastAnswer = 'yes';
     if (visit.step() !== 'confirm') return visit._result('They want to confirm, but something is still missing.', false);
-    await tools.place_note();
-    return 'silent';
+    return await tools.place_note();
   }
   if (label === 'Daten ändern') return visit.changeClose();
   return null;
