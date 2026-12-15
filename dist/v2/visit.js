@@ -303,6 +303,22 @@ export class Visit {
     return false;
   }
 
+  changeClose() {
+    this.started = true;
+    this.way = '';
+    this.address = { street: '', number: '', city: '' };
+    this.askedNumber = false;
+    this.addressConfirmed = false;
+    this.phone = null;
+    this._phoneDraft = '';
+    this.phoneConfirmed = false;
+    this.whatsapp = null;
+    this._placeYes = false;
+    this.lastAnswer = '';
+    this._heard = true;
+    return this._result('They want to change the details. Ask the way again.', true);
+  }
+
   beginClose() {
     if (!this.count()) return 'The selection is empty. NEXT: Ask what it is about for the dog. One question.';
     if (this.noteId) return 'The note is already saved. NEXT: Say goodbye. Do not ask another question.';

@@ -1,9 +1,10 @@
 // MSD demo, clean page. LOVI (the model at Anam) is the only voice. This page
 // shows the products, keeps the selection and the close, runs her tools, and
 // tells her the one thing to do next. It never speaks.
+import { copy } from '../js/locale.js?v=66';
 import { Store } from '../js/store.js?v=66';
 import { Lovi, sessionToken } from './lovi.js?v=2';
-import { Visit, WAIT } from './visit.js?v=2';
+import { Visit, WAIT } from './visit.js?v=3';
 
 const cfg = window.LOVI_CONFIG || {};
 const BUILD = String(window.LOVI_BUILD || '');
@@ -14,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   video: $('anamVideo'), poster: $('avatarPoster'), gate: $('soundGate'), again: $('callAgain'),
   retry: $('anamRetry'), retryBtn: $('anamRetryBtn'), dot: $('statusDot'), status: $('statusText'),
-  caption: $('caption'), userMsg: $('userMsg'), composer: $('composer'), input: $('composerInput'),
+  caption: $('caption'), userMsg: $('userMsg'), chips: $('chips'), composer: $('composer'), input: $('composerInput'),
   controls: $('controls'), mic: $('ctrlMic'), restart: $('ctrlRestart'), end: $('ctrlEnd'),
   checkoutBtn: $('checkoutBtn'), form: $('checkoutForm'),
 };
@@ -86,6 +87,90 @@ function spotlight(id) {
 function releaseSpotlight() {
   clearTimeout(spotlightTimer);
   store.clearFocus();
+}
+
+function suggestionChips() {
+  const step = visit.step();
+  if (step === 'done') return copy.chipsRestart;
+  if (step === 'way') return copy.chipsFulfill;
+  if (step === 'addressConfirm' || step === 'phoneConfirm') return copy.chipsVerify;
+  if (step === 'whatsapp') return copy.chipsWhatsApp;
+  if (step === 'confirm') return copy.chipsConfirm;
+  if (step === 'address' || step === 'phone') return [];
+  if (visit.offered && !visit.bag.get(visit.offered)) return copy.chipsWant;
+  if (!visit.count()) return copy.chipsNeed;
+  return copy.chipsExtra;
+}
+
+function paintChips() {
+  const box = el.chips;
+  if (!box) return;
+  const chips = suggestionChips();
+  box.replaceChildren();
+  for (const label of chips) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = label;
+    b.addEventListener('click', () => onChip(label));
+    box.appendChild(b);
+  }
+}
+
+async function onChip(label) {
+  show(el.userMsg, label);
+  const handled = await chipAction(label);
+  renderClose();
+  if (handled === 'silent' || !lovi) return;
+  if (handled) note(`(${handled})`);
+  else {
+    lastUserText = label;
+    visit.heard(label);
+    lastUserAt = pendingTurnAt = Date.now();
+    lovi.send(label);
+  }
+}
+
+async function chipAction(label) {
+  if (label === 'Nochmal von vorn') { restart(); return 'silent'; }
+  if (label === 'Ja, dazu' || label === 'Nur eins' || label === 'Zwei Packungen') {
+    if (!visit.offered) return null;
+    visit._heard = true;
+    return visit.setSelection([{ id: visit.offered, qty: label === 'Zwei Packungen' ? 2 : 1 }]);
+  }
+  if (label === 'Das reicht') return visit.beginClose();
+  if (label === 'An die Praxisadresse') { visit._heard = true; return visit.checkout({ way: 'address' }); }
+  if (label === 'In der Tierarztpraxis') { visit._heard = true; return visit.checkout({ way: 'praxis' }); }
+  if (label === 'Ja, das stimmt') {
+    visit._heard = true;
+    visit.heard(label);
+    return visit._result('Saved.', true);
+  }
+  if (label === 'Nein, ich wiederhole') {
+    visit._heard = true;
+    if (visit.step() === 'phoneConfirm') {
+      visit.phone = null;
+      visit._phoneDraft = '';
+      visit.phoneConfirmed = false;
+    } else {
+      visit.addressConfirmed = false;
+      visit.address = { street: '', number: '', city: '' };
+      visit.askedNumber = false;
+    }
+    return visit._result('They said that is wrong. Ask only for it again.', true);
+  }
+  if (label === 'Ja, per WhatsApp') { visit._heard = true; return visit.checkout({ whatsapp: true }); }
+  if (label === 'Nein, danke' && visit.step() === 'whatsapp') { visit._heard = true; return visit.checkout({ whatsapp: false }); }
+  if (label === 'Auswahl bestätigen') {
+    visit._heard = true;
+    visit._placeYes = true;
+    visit.lastAnswer = 'yes';
+    if (visit.step() !== 'confirm') return visit._result('They want to confirm, but something is still missing.', false);
+    await tools.place_note();
+    return 'silent';
+  }
+  if (label === 'Daten ändern') return visit.changeClose();
+  return null;
 }
 
 function setStatus(mode, text) {
@@ -163,6 +248,7 @@ function renderClose() {
   put('ckOrder', visit.noteId);
   const total = $('cartTotal');
   if (total) total.textContent = 'auf Anfrage';
+  paintChips();
 }
 
 const tools = {
