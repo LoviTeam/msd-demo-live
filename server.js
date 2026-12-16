@@ -58,10 +58,18 @@ async function logTemplates(){
   const accountId=(process.env.MSD_ZERNIO_ACCOUNT_ID||'').trim();
   if(!key||!accountId){console.log('[msd tpl] missing');return;}
   try{
-    const res=await fetch('https://zernio.com/api/v1/whatsapp/templates?accountId='+encodeURIComponent(accountId),{headers:{Authorization:'Bearer '+key}});
+    const headers={Authorization:'Bearer '+key};
+    const res=await fetch('https://zernio.com/api/v1/whatsapp/templates?accountId='+encodeURIComponent(accountId)+'&name=lovi_msd_auswahl',{headers});
     const data=await res.json().catch(()=>({}));
-    const rows=(data.templates||[]).map((t)=>[t.name,t.language,t.status].join(':'));
-    console.log('[msd tpl]',res.status,rows.join(' | ')||String(data.error||data.message||'empty').slice(0,180));
+    const rows=(data.templates||[]).map((t)=>{
+      const vars=(JSON.stringify(t.components||[]).match(/\{\{\d+\}\}/g)||[]).length;
+      return [t.name,t.language,t.status,t.id,vars].join(':');
+    });
+    const one=await fetch('https://zernio.com/api/v1/whatsapp/templates/lovi_msd_auswahl?accountId='+encodeURIComponent(accountId),{headers});
+    const body=await one.json().catch(()=>({}));
+    const t=body.template||body;
+    console.log('[msd tpl]',res.status,'account',accountId,rows.join(' | ')||String(data.error||data.message||'empty').slice(0,180));
+    console.log('[msd tpl one]',one.status,t&&t.language,t&&t.status,t&&t.id);
   }catch(e){console.log('[msd tpl]',e&&e.message);}
 }
 server.listen(PORT,()=>{process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n');logTemplates();});
