@@ -53,4 +53,25 @@ const server=http.createServer(async(req,res)=>{
     fs.createReadStream(file).pipe(res);
   }catch(e){if(e&&e.status===413){send(res,413,JSON.stringify({ok:false,error:{code:'too-large'}}));return;}console.error('[server]',e&&e.message);send(res,500,JSON.stringify({ok:false,error:{code:'server'}}));}
 });
-server.listen(PORT,()=>{process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n');});
+async function logWa(){
+  const key=(process.env.ZERNIO_API_KEY||'').trim();
+  const accountId=(process.env.MSD_ZERNIO_ACCOUNT_ID||'').trim();
+  if(!key){console.log('[msd wa-check] no key');return;}
+  const headers={Authorization:'Bearer '+key};
+  try{
+    const res=await fetch('https://zernio.com/api/v1/accounts?platform=whatsapp&limit=100',{headers});
+    const data=await res.json().catch(()=>({}));
+    const rows=(data.accounts||[]).map((a)=>{
+      const m=a.metadata||{};
+      const user=String(a.username||'').replace(/\d(?=\d{4})/g,'*');
+      return [a._id===accountId?'THIS':'other',a._id,a.displayName,user,a.isActive?'on':'off',m.wabaId||'-'].join(' ');
+    });
+    console.log('[msd accounts]',res.status,rows.join(' | ')||String(data.error||data.message||'empty').slice(0,200));
+    const one=await fetch('https://zernio.com/api/v1/whatsapp/templates/lovi_msd_auswahl?accountId='+encodeURIComponent(accountId),{headers});
+    const body=await one.json().catch(()=>({}));
+    const t=body.template||{};
+    const comps=(t.components||[]).map((c)=>[c.type,String(c.text||'').replace(/\s+/g,' ').slice(0,140)].join(':'));
+    console.log('[msd tpl]',one.status,t.language,t.status,t.parameter_format||'-',comps.join(' || ')||String(body.error||'').slice(0,160));
+  }catch(e){console.log('[msd wa-check]',e&&e.message);}
+}
+server.listen(PORT,()=>{process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n');logWa();});
