@@ -53,4 +53,15 @@ const server=http.createServer(async(req,res)=>{
     fs.createReadStream(file).pipe(res);
   }catch(e){if(e&&e.status===413){send(res,413,JSON.stringify({ok:false,error:{code:'too-large'}}));return;}console.error('[server]',e&&e.message);send(res,500,JSON.stringify({ok:false,error:{code:'server'}}));}
 });
-server.listen(PORT,()=>process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n'));
+async function logTemplates(){
+  const key=(process.env.ZERNIO_API_KEY||'').trim();
+  const accountId=(process.env.MSD_ZERNIO_ACCOUNT_ID||'').trim();
+  if(!key||!accountId){console.log('[msd tpl] missing');return;}
+  try{
+    const res=await fetch('https://zernio.com/api/v1/whatsapp/templates?accountId='+encodeURIComponent(accountId),{headers:{Authorization:'Bearer '+key}});
+    const data=await res.json().catch(()=>({}));
+    const rows=(data.templates||[]).map((t)=>[t.name,t.language,t.status].join(':'));
+    console.log('[msd tpl]',res.status,rows.join(' | ')||String(data.error||data.message||'empty').slice(0,180));
+  }catch(e){console.log('[msd tpl]',e&&e.message);}
+}
+server.listen(PORT,()=>{process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n');logTemplates();});
