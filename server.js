@@ -53,4 +53,20 @@ const server=http.createServer(async(req,res)=>{
     fs.createReadStream(file).pipe(res);
   }catch(e){if(e&&e.status===413){send(res,413,JSON.stringify({ok:false,error:{code:'too-large'}}));return;}console.error('[server]',e&&e.message);send(res,500,JSON.stringify({ok:false,error:{code:'server'}}));}
 });
-server.listen(PORT,()=>{process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n');});
+async function logLive(){
+  const key=(process.env.ZERNIO_API_KEY||'').trim();
+  const accountId=(process.env.MSD_ZERNIO_ACCOUNT_ID||'').trim();
+  if(!key||!accountId){console.log('[msd live] missing');return;}
+  const headers={Authorization:'Bearer '+key};
+  try{
+    const acc=await fetch('https://api.zernio.com/v2/channels/whatsapp/'+encodeURIComponent(accountId),{headers});
+    const accBody=await acc.json().catch(()=>({}));
+    const waba=(accBody.waba)||{};
+    console.log('[msd live account]',acc.status,waba.id||'-',String(waba.name||'-').slice(0,80));
+    const res=await fetch('https://api.zernio.com/v2/channels/whatsapp/'+encodeURIComponent(accountId)+'/templates?name=lovi_msd_auswahl',{headers});
+    const data=await res.json().catch(()=>({}));
+    const rows=(data.data||data.templates||[]).map((t)=>[t.name,JSON.stringify(t.language),t.status,t.id].join(':'));
+    console.log('[msd live tpl]',res.status,rows.join(' | ')||JSON.stringify(data).slice(0,300));
+  }catch(e){console.log('[msd live]',e&&e.message);}
+}
+server.listen(PORT,()=>{process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n');logLive();});
