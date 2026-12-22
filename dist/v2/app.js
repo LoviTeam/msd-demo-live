@@ -77,6 +77,7 @@ function show(node, text) {
 
 const esWait = new Map();
 const esSeq = new Map();
+const esSrc = new Map();
 function showEs(node, text) {
   if (!node) return;
   node.textContent = text || '';
@@ -86,7 +87,11 @@ function subtitle(node, text) {
   const seq = (esSeq.get(node) || 0) + 1;
   esSeq.set(node, seq);
   clearTimeout(esWait.get(node));
+  const prev = esSrc.get(node) || '';
+  esSrc.set(node, text || '');
   if (!text) { showEs(node, ''); return; }
+  if (!prev || !text.startsWith(prev)) showEs(node, '');
+  const wait = /[.!?…]$/.test(text) ? 80 : 280;
   esWait.set(node, setTimeout(async () => {
     try {
       const res = await fetch('/api/translate', {

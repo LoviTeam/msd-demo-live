@@ -619,6 +619,7 @@ body.demo-msd .cart-pill, body.demo-msd .status-dot.live { background: #00857c; 
   display: flex; flex-direction: column-reverse;
 }
 .caption-es[hidden] { display: none; }
+#userEs { align-self: flex-end; text-align: right; max-width: 80%; }
 .talk-strip > .chips:empty { display: none; }
 .talk-strip > .chips {
   flex: 0 0 auto; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
