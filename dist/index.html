@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://esm.sh" />
   <link rel="preconnect" href="https://api.anam.ai" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=27" />
+  <link rel="stylesheet" href="/styles.css?v=28" />
   <script>window.LOVI_BUILD = 'msd-v2-1';</script>
 </head>
 <body class="demo-msd">
@@ -66,8 +66,10 @@
            tapan al avatar. Desktop: capa compacta abajo; móvil: franja fija bajo el vídeo. -->
       <div class="talk-strip" id="talkStrip">
         <div class="user-msg" id="userMsg"></div>
+        <div class="caption-es" id="userEs" hidden></div>
         <div class="thinking" id="thinking" hidden><span></span><span></span><span></span></div>
         <div class="caption" id="caption"></div>
+        <div class="caption-es" id="captionEs" hidden></div>
         <div class="chips" id="chips"></div>
         <form class="composer" id="composer" autocomplete="off">
           <input id="composerInput" type="text" placeholder="Tippen oder mit LOVI sprechen…" />
@@ -194,6 +196,6 @@
     document.addEventListener('pointerdown', __loviArm, { once: true });
     document.addEventListener('keydown', __loviArm, { once: true });
   </script>
-  <script type="module" src="/v2/app.js?v=8"></script>
+  <script type="module" src="/v2/app.js?v=9"></script>
 </body>
 </html>

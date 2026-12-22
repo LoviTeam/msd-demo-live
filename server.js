@@ -4,6 +4,33 @@ const PORT=Number(process.env.PORT)||8080;
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.ico':'image/x-icon'};
 function readBody(req,max=32768){return new Promise((res,rej)=>{const c=[];let n=0;req.on('data',x=>{n+=x.length;if(n>max){rej(Object.assign(new Error('too-large'),{status:413}));req.destroy();return;}c.push(x);});req.on('end',()=>res(Buffer.concat(c).toString('utf8')));req.on('error',rej);});}
 const notify=require('./lib/msd-notify.js');
+const translateCache=new Map();
+function cleanEs(value){const es=String(value||'').replace(/\s+/g,' ').trim();if(!es||/^</.test(es)||/MYMEMORY WARNING/i.test(es))return '';return es;}
+async function translateDeEs(text){
+  const q=encodeURIComponent(text);
+  const headers={'user-agent':'Mozilla/5.0'};
+  const urls=[
+    'https://translate.google.com/translate_a/single?client=gtx&sl=de&tl=es&dt=t&q='+q,
+    'https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=de&tl=es&q='+q,
+  ];
+  for(const url of urls){
+    try{
+      const tr=await fetch(url,{headers,signal:AbortSignal.timeout(4000)});
+      if(!tr.ok)continue;
+      const data=await tr.json().catch(()=>null);
+      if(!Array.isArray(data))continue;
+      if(Array.isArray(data[0])&&Array.isArray(data[0][0])){
+        const es=cleanEs(data[0].map(part=>part&&part[0]||'').join(''));
+        if(es)return es;
+      }else{
+        const first=data[0];
+        const es=cleanEs(Array.isArray(first)?first[0]:first);
+        if(es)return es;
+      }
+    }catch(e){}
+  }
+  return '';
+}
 function clientIp(req){return String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();}
 async function readJson(req){try{return JSON.parse(await readBody(req)||'{}');}catch(e){if(e&&e.status===413)throw e;return null;}}
 const json=(res,status,obj)=>send(res,status,JSON.stringify(obj));
@@ -13,6 +40,21 @@ const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url||'/','http://localhost');
     if(req.method==='GET'&&url.pathname==='/api/health'){send(res,200,JSON.stringify({status:'ok',service:'msd-demo',notify:notify.allowlistOpen()?'open':'restricted'}));return;}
+    if(req.method==='POST'&&url.pathname==='/api/translate'){
+      const b=await readJson(req);
+      const text=String(b&&b.text||'').replace(/\s+/g,' ').trim().slice(0,450);
+      if(!text){json(res,400,{ok:false,error:{code:'empty'}});return;}
+      const hit=translateCache.get(text);
+      if(hit){json(res,200,{ok:true,es:hit});return;}
+      try{
+        const es=await translateDeEs(text);
+        if(!es){json(res,502,{ok:false,error:{code:'translate'}});return;}
+        if(translateCache.size>200)translateCache.clear();
+        translateCache.set(text,es);
+        json(res,200,{ok:true,es});
+      }catch(e){json(res,502,{ok:false,error:{code:'translate'}});}
+      return;
+    }
     if(req.method==='POST'&&url.pathname==='/api/session-token'){
       const result=await require('./netlify/functions/session-token.js').handler({httpMethod:'POST',body:await readBody(req),headers:{}});
       send(res,result.statusCode||200,result.body||'',result.headers);return;

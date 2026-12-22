@@ -610,7 +610,15 @@ body.demo-msd .cart-pill, body.demo-msd .status-dot.live { background: #00857c; 
 }
 .talk-strip > .user-msg,
 .talk-strip > .caption,
+.talk-strip > .caption-es,
 .talk-strip > .thinking { top: auto; right: auto; bottom: auto; left: auto; }
+.caption-es {
+  margin: 0 34px 6px; padding: 0 4px;
+  color: #d5e4f7; font-size: 14px; line-height: 19px; font-weight: 500;
+  max-height: 38px; overflow: hidden;
+  display: flex; flex-direction: column-reverse;
+}
+.caption-es[hidden] { display: none; }
 .talk-strip > .chips:empty { display: none; }
 .talk-strip > .chips {
   flex: 0 0 auto; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
@@ -642,12 +650,13 @@ body.demo-msd .cart-pill, body.demo-msd .status-dot.live { background: #00857c; 
   .avatar-pane .avatar-poster { inset: 0; height: 100%; }
   .talk-strip {
     position: absolute; left: 0; right: 0; bottom: 0;
-    max-height: 45%;
+    max-height: 62%;
     padding: 34px 0 4px;
     background: linear-gradient(to bottom, rgba(5,7,12,0) 0, rgba(5,7,12,.45) 34px, rgba(5,7,12,.72) 100%);
   }
   .talk-strip > .user-msg,
   .talk-strip > .caption,
+  .talk-strip > .caption-es,
   .talk-strip > .chips,
   .talk-strip > .thinking { margin: 0 34px 6px; }
   .talk-strip > .composer { margin: 0 34px 8px; }
@@ -658,7 +667,7 @@ body.demo-msd .cart-pill, body.demo-msd .status-dot.live { background: #00857c; 
    solapa 16 px el panel (margin-top: -16px), por eso la franja reserva 16 px
    abajo. Las respuestas sugeridas van en la franja; el composer sigue oculto. */
 @media (max-width: 768px) {
-  .avatar-pane { --msd-talk-h: 188px; --msd-talk-overlap: 16px; }
+  .avatar-pane { --msd-talk-h: 286px; --msd-talk-overlap: 16px; }
   .avatar-pane .avatar-video,
   .avatar-pane .avatar-poster {
     inset: auto; top: 0; left: 0; right: 0; width: 100%;
@@ -673,8 +682,9 @@ body.demo-msd .cart-pill, body.demo-msd .status-dot.live { background: #00857c; 
   .talk-strip > .chips {
     display: flex; flex-wrap: nowrap; margin: 0 12px 4px; padding-bottom: 2px;
   }
-  .talk-strip > .user-msg { margin: 0 12px 6px; max-width: 86%; }
+  .talk-strip > .user-msg { margin: 0 12px 2px; max-width: 86%; }
   .talk-strip > .caption { margin: 0 12px 2px; }
+  .talk-strip > .caption-es { margin: 0 12px 4px; font-size: 13px; line-height: 17px; max-height: 34px; }
   .talk-strip > .thinking { margin: 0 12px 6px; padding: 10px 14px; }
   #userMsg { font-size: 13px; line-height: 18px; max-height: 50px; border-top-width: 7px; padding-bottom: 7px; } /* 2 × 18 + 7 + 7 */
   #caption.show { font-size: 15px; line-height: 20px; max-height: 60px; border-top-width: 9px; padding-bottom: 9px; } /* 2 × 20 + 9 + 9 + 2 */

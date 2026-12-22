@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   video: $('anamVideo'), poster: $('avatarPoster'), gate: $('soundGate'), again: $('callAgain'),
   retry: $('anamRetry'), retryBtn: $('anamRetryBtn'), dot: $('statusDot'), status: $('statusText'),
-  caption: $('caption'), userMsg: $('userMsg'), chips: $('chips'), composer: $('composer'), input: $('composerInput'),
+  caption: $('caption'), captionEs: $('captionEs'), userMsg: $('userMsg'), userEs: $('userEs'), chips: $('chips'), composer: $('composer'), input: $('composerInput'),
   controls: $('controls'), mic: $('ctrlMic'), restart: $('ctrlRestart'), end: $('ctrlEnd'),
   checkoutBtn: $('checkoutBtn'), form: $('checkoutForm'),
 };
@@ -73,6 +73,34 @@ function show(node, text) {
   if (!node) return;
   node.textContent = text || '';
   node.classList.toggle('show', !!text);
+}
+
+const esWait = new Map();
+const esSeq = new Map();
+function showEs(node, text) {
+  if (!node) return;
+  node.textContent = text || '';
+  node.hidden = !text;
+}
+function subtitle(node, text) {
+  const seq = (esSeq.get(node) || 0) + 1;
+  esSeq.set(node, seq);
+  clearTimeout(esWait.get(node));
+  if (!text) { showEs(node, ''); return; }
+  esWait.set(node, setTimeout(async () => {
+    try {
+      const res = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (esSeq.get(node) !== seq) return;
+      showEs(node, data && data.ok ? data.es : '');
+    } catch (e) {
+      if (esSeq.get(node) === seq) showEs(node, '');
+    }
+  }, 280));
 }
 
 let spotlightTimer = 0;
@@ -359,6 +387,7 @@ async function onStrayCall(name, args) {
 
 function onSpeaking(text) {
   show(el.caption, text);
+  subtitle(el.captionEs, text);
   lastAnswerAt = Date.now();
   if (text.includes('?') || text.split(/\s+/).length >= 4) lastAskAt = lastAnswerAt;
 }
@@ -366,6 +395,7 @@ function onSpeaking(text) {
 function onUserTurn(text) {
   if (!text || text.startsWith('(')) return;
   show(el.userMsg, text);
+  subtitle(el.userEs, text);
   lastUserText = text;
   visit.heard(text);
   renderClose();
@@ -416,6 +446,8 @@ async function hangUp(text) {
   el.poster.classList.remove('hidden');
   el.controls.hidden = true;
   el.again.hidden = false;
+  subtitle(el.captionEs, '');
+  subtitle(el.userEs, '');
   setStatus('', text || 'Gespräch beendet');
 }
 
@@ -539,6 +571,8 @@ async function restart() {
   visit.reset();
   show(el.caption, '');
   show(el.userMsg, '');
+  subtitle(el.captionEs, '');
+  subtitle(el.userEs, '');
   renderClose();
   start();
 }
