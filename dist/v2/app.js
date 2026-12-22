@@ -152,6 +152,7 @@ function paintChips() {
 
 async function onChip(label) {
   show(el.userMsg, label);
+  subtitle(el.userEs, label);
   const handled = await chipAction(label);
   renderClose();
   if (handled === 'silent' || !lovi) return;
