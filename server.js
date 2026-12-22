@@ -53,42 +53,4 @@ const server=http.createServer(async(req,res)=>{
     fs.createReadStream(file).pipe(res);
   }catch(e){if(e&&e.status===413){send(res,413,JSON.stringify({ok:false,error:{code:'too-large'}}));return;}console.error('[server]',e&&e.message);send(res,500,JSON.stringify({ok:false,error:{code:'server'}}));}
 });
-server.listen(PORT,()=>{process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n');dumpLastTalk();});
-
-function redact(s){return String(s||'').replace(/\d[\d\s().-]{5,}\d/g, (m)=>'[num…'+String(m).replace(/\D/g,'').slice(-3)+']');}
-async function dumpLastTalk(){
-  const key=process.env.ANAM_API_KEY;
-  if(!key){console.log('[msd talk] no anam key');return;}
-  const headers={Authorization:'Bearer '+key};
-  try{
-    const list=await fetch('https://api.anam.ai/v1/sessions?perPage=40&includePersonaConfig=false&from=2026-12-22T10:40:00Z',{headers});
-    const body=await list.json().catch(()=>({}));
-    if(!list.ok){console.log('[msd talk] list',list.status);return;}
-    const rows=(body.data||[]).filter(s=>String(s.clientLabel||'').startsWith('msd_')).slice(0,1);
-    for(const s of rows){
-      console.log('[msd talk] session',s.clientLabel,s.startTime,s.endTime||'open',s.exitStatus||'-');
-      const det=await fetch('https://api.anam.ai/v1/sessions/'+s.id,{headers});
-      const d=await det.json().catch(()=>({}));
-      for(const c of (d.toolCalls||[])){
-        console.log('[msd talk] tool',c.toolName||c.name,c.status,redact(JSON.stringify(c.arguments||{})).slice(0,240),'=>',redact(String(c.result||c.errorMessage||'')).slice(0,280));
-      }
-      const tr=await fetch('https://api.anam.ai/v1/sessions/'+s.id+'/transcript',{headers});
-      const t=await tr.json().catch(()=>({}));
-      if(!tr.ok){console.log('[msd talk] transcript',tr.status,String(t.code||t.error||''));continue;}
-      for(const m of (t.messages||[])) console.log('[msd talk] line',m.timestamp||'',m.role||'',redact(m.message||'').slice(0,400));
-    }
-  }catch(e){console.log('[msd talk] error',e&&e.message);}
-  try{
-    const ek=process.env.ELEVENLABS_API_KEY;
-    const agent=process.env.MSD_ELEVENLABS_AGENT_ID;
-    if(!ek||!agent){console.log('[msd call] no eleven key');return;}
-    const since=Math.floor(Date.parse('2026-12-22T10:49:00Z')/1000);
-    const res=await fetch('https://api.elevenlabs.io/v1/convai/conversations?agent_id='+encodeURIComponent(agent)+'&call_start_after_unix='+since+'&page_size=5',{headers:{'xi-api-key':ek}});
-    const data=await res.json().catch(()=>({}));
-    if(!res.ok){console.log('[msd call] list',res.status);return;}
-    for(const c of (data.conversations||[])){
-      const phone=String(c.user_phone_number||'').replace(/\D/g,'');
-      console.log('[msd call] row',c.status,c.call_successful||'-',c.call_duration_secs,c.termination_reason||'-',c.direction||'-','…'+phone.slice(-3));
-    }
-  }catch(e){console.log('[msd call] error',e&&e.message);}
-}
+server.listen(PORT,()=>{process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n');});
