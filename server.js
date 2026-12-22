@@ -61,10 +61,10 @@ async function dumpLastTalk(){
   if(!key){console.log('[msd talk] no anam key');return;}
   const headers={Authorization:'Bearer '+key};
   try{
-    const list=await fetch('https://api.anam.ai/v1/sessions?perPage=8&includePersonaConfig=false&from=2026-12-22T10:00:00Z',{headers});
+    const list=await fetch('https://api.anam.ai/v1/sessions?perPage=40&includePersonaConfig=false&from=2026-12-22T10:00:00Z',{headers});
     const body=await list.json().catch(()=>({}));
     if(!list.ok){console.log('[msd talk] list',list.status,redact(JSON.stringify(body)).slice(0,240));return;}
-    const rows=(body.data||[]).filter(s=>String(s.clientLabel||'').startsWith('msd_')||true).slice(0,4);
+    const rows=(body.data||[]).filter(s=>String(s.clientLabel||'').startsWith('msd_')).slice(0,1);
     console.log('[msd talk] sessions',rows.length);
     for(const s of rows){
       console.log('[msd talk] session',s.id,s.clientLabel||'-',s.startTime,s.endTime||'open',s.exitStatus||'-',(s.transcript&&s.transcript.status)||'-');
