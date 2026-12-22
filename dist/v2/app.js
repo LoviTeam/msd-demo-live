@@ -275,11 +275,7 @@ const tools = {
   place_note: async () => {
     if (placing || undelivered) return shopAnswer();
     const no = visit.notReady();
-    if (String(no).includes(WAIT)) {
-      const heldNo = await held(no);
-      if (heldNo === ANSWERED) return visit.notReady() || visit.sending();
-      return heldNo;
-    }
+    // No esperar dentro de la herramienta: si ella habla, Anam la corta y la nota no se guarda.
     if (no) return no;
     if (!placing) placing = sendNote(lovi);
     sendingAt = Date.now();
@@ -373,6 +369,7 @@ function onUserTurn(text) {
   lastUserText = text;
   visit.heard(text);
   renderClose();
+  if (visit.step() === 'confirm' && visit.lastAnswer === 'yes' && !visit.noteId && !placing) tools.place_note();
   lastUserAt = pendingTurnAt = Date.now();
   nudges = 0;
   unanswered = 0;
