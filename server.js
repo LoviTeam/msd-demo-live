@@ -73,6 +73,7 @@ async function dumpLastTalk(){
       const calls=d.toolCalls||[];
       console.log('[msd talk] tools',calls.length);
       for(const c of calls){
+        if((c.name||c.toolName)==='place_note') console.log('[msd talk] place_note raw', redact(JSON.stringify(c)).slice(0,1500));
         const args=redact(JSON.stringify(c.arguments||c.args||{})).slice(0,300);
         const result=redact(String(c.result||c.error||c.status||'')).slice(0,400);
         console.log('[msd talk] tool',c.name||c.toolName||'-',c.status||'-',args,'=>',result);
