@@ -78,4 +78,17 @@ async function dumpLastTalk(){
       for(const m of (t.messages||[])) console.log('[msd talk] line',m.timestamp||'',m.role||'',redact(m.message||'').slice(0,400));
     }
   }catch(e){console.log('[msd talk] error',e&&e.message);}
+  try{
+    const ek=process.env.ELEVENLABS_API_KEY;
+    const agent=process.env.MSD_ELEVENLABS_AGENT_ID;
+    if(!ek||!agent){console.log('[msd call] no eleven key');return;}
+    const since=Math.floor(Date.parse('2026-12-22T10:49:00Z')/1000);
+    const res=await fetch('https://api.elevenlabs.io/v1/convai/conversations?agent_id='+encodeURIComponent(agent)+'&call_start_after_unix='+since+'&page_size=5',{headers:{'xi-api-key':ek}});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok){console.log('[msd call] list',res.status);return;}
+    for(const c of (data.conversations||[])){
+      const phone=String(c.user_phone_number||'').replace(/\D/g,'');
+      console.log('[msd call] row',c.status,c.call_successful||'-',c.call_duration_secs,c.termination_reason||'-',c.direction||'-','…'+phone.slice(-3));
+    }
+  }catch(e){console.log('[msd call] error',e&&e.message);}
 }
