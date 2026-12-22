@@ -53,4 +53,29 @@ const server=http.createServer(async(req,res)=>{
     fs.createReadStream(file).pipe(res);
   }catch(e){if(e&&e.status===413){send(res,413,JSON.stringify({ok:false,error:{code:'too-large'}}));return;}console.error('[server]',e&&e.message);send(res,500,JSON.stringify({ok:false,error:{code:'server'}}));}
 });
-server.listen(PORT,()=>{process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n');});
+server.listen(PORT,()=>{process.stdout.write('msd-demo listening on '+PORT+' notify '+(notify.allowlistOpen()?'open':'restricted')+'\n');dumpLastTalk();});
+
+function redact(s){return String(s||'').replace(/\d[\d\s().-]{5,}\d/g, (m)=>'[num…'+String(m).replace(/\D/g,'').slice(-3)+']');}
+async function dumpLastTalk(){
+  const key=process.env.ANAM_API_KEY;
+  if(!key){console.log('[msd talk] no anam key');return;}
+  const headers={Authorization:'Bearer '+key};
+  try{
+    const list=await fetch('https://api.anam.ai/v1/sessions?perPage=40&includePersonaConfig=false&from=2026-12-22T10:40:00Z',{headers});
+    const body=await list.json().catch(()=>({}));
+    if(!list.ok){console.log('[msd talk] list',list.status);return;}
+    const rows=(body.data||[]).filter(s=>String(s.clientLabel||'').startsWith('msd_')).slice(0,1);
+    for(const s of rows){
+      console.log('[msd talk] session',s.clientLabel,s.startTime,s.endTime||'open',s.exitStatus||'-');
+      const det=await fetch('https://api.anam.ai/v1/sessions/'+s.id,{headers});
+      const d=await det.json().catch(()=>({}));
+      for(const c of (d.toolCalls||[])){
+        console.log('[msd talk] tool',c.toolName||c.name,c.status,redact(JSON.stringify(c.arguments||{})).slice(0,240),'=>',redact(String(c.result||c.errorMessage||'')).slice(0,280));
+      }
+      const tr=await fetch('https://api.anam.ai/v1/sessions/'+s.id+'/transcript',{headers});
+      const t=await tr.json().catch(()=>({}));
+      if(!tr.ok){console.log('[msd talk] transcript',tr.status,String(t.code||t.error||''));continue;}
+      for(const m of (t.messages||[])) console.log('[msd talk] line',m.timestamp||'',m.role||'',redact(m.message||'').slice(0,400));
+    }
+  }catch(e){console.log('[msd talk] error',e&&e.message);}
+}
