@@ -197,9 +197,9 @@ export class Visit {
       if (!a.street || !a.city || (!a.number && !this.askedNumber)) return 'address';
       if (!this.addressConfirmed) return 'addressConfirm';
     }
+    if (this.whatsapp === null) return 'whatsapp';
     if (!this.phone) return 'phone';
     if (!this.phoneConfirmed) return 'phoneConfirm';
-    if (this.whatsapp === null) return 'whatsapp';
     return 'confirm';
   }
 
@@ -232,11 +232,13 @@ export class Visit {
       case 'addressConfirm':
         return `Read this address back once and ask if it is right: "${this.addressLine()}". Then wait. If they say yes, call checkout with address_confirmed true. If they correct it, call checkout with the corrected parts.`;
       case 'phone':
-        return `Ask what their mobile number is. Ask for the number itself. Do not say how many digits it should have, and never say a number they have not said. The country code stays +${this.phoneCc} unless they name another country.`;
+        return this.whatsapp
+          ? `Ask what their mobile number is, so the overview can go by WhatsApp and an advisor can call. Ask for the number itself. Do not say how many digits it should have, and never say a number they have not said. The country code stays +${this.phoneCc} unless they name another country.`
+          : `Ask what their mobile number is, so an advisor can call. Ask for the number itself. Do not say how many digits it should have, and never say a number they have not said. The country code stays +${this.phoneCc} unless they name another country.`;
       case 'phoneConfirm':
         return `Read the number back once, exactly as "${this.phone.display}", and ask if it is right. Then wait. If they say yes, call checkout with phone_confirmed true. If they correct it, call checkout with phone. If they only say it is wrong, call checkout with phone_confirmed false and do not read this number again.`;
       case 'whatsapp':
-        return 'Ask, in one short question, whether the overview should go to them on WhatsApp. An advisor calls either way. Then wait.';
+        return 'Ask, in one short question, whether they want the overview on WhatsApp. Ask this before the mobile number. An advisor calls either way. Then wait.';
       case 'confirm': {
         const where = this.way === 'address' ? `the note goes to ${this.addressLine()}` : 'they sort it out at the practice';
         const wa = this.whatsapp ? ' The overview goes to WhatsApp.' : ' No WhatsApp.';
@@ -406,6 +408,13 @@ export class Visit {
     return 'saved';
   }
 
+  _readyForWhatsApp() {
+    if (!this.way) return false;
+    if (this.way !== 'address') return true;
+    const a = this.address;
+    return !!(a.street && a.city && (a.number || this.askedNumber) && this.addressConfirmed);
+  }
+
   checkout(args) {
     const a = args || {};
     if (this._needsTheirWords(a)) return `Nothing was saved. ${WAIT}`;
@@ -449,7 +458,7 @@ export class Visit {
       this.phoneConfirmed = true;
       changed = true;
     }
-    if (typeof a.whatsapp === 'boolean' && this.whatsapp !== a.whatsapp && this.phoneConfirmed) {
+    if (typeof a.whatsapp === 'boolean' && this.whatsapp !== a.whatsapp && this._readyForWhatsApp()) {
       this.whatsapp = a.whatsapp;
       changed = true;
     }
@@ -468,7 +477,7 @@ export class Visit {
   notReady() {
     if (!this.count()) return 'NOT SAVED: the selection is empty. NEXT: Ask what it is about for the dog.';
     if (this.step() !== 'confirm') return this._result('NOT SAVED: something is missing.', false);
-    if (!this._placeYes && this.lastAnswer !== 'yes') return `They have not said yes. ${WAIT}`;
+    if (!this._placeYes) return `They have not said yes. ${WAIT}`;
     return '';
   }
 

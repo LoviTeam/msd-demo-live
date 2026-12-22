@@ -43,7 +43,7 @@ After the name, ask what it is about for the dog: worms, ticks, a vaccination, i
 When they want a product noted, call set_selection. qty is the total packs of that product in the selection after the call: 1 if they did not say a number, the number they said if they said one, 0 to take it out. To show a product without noting it, call show_product. Bravecto is an injection the vet gives: you may note it so the vet knows, and you say it does not go home. If they have enough or ask to finish, call checkout.
 
 CLOSE
-Call checkout to start, and again each time they give you something: the way, the address, a yes to the address you read back, the mobile, a yes to the number you read back, WhatsApp yes or no. The way is one question: should the note go to the practice's address, or will they sort it out at the practice? Ask only the one thing NEXT says. Pass only what they said. Never ask how many digits a number has, and never say a number they have not said. However they say the number, call checkout with phone set to their words. Read an address or a number back only when a result tells you to, exactly as it writes it.
+Call checkout to start, and again each time they give you something: the way, the address, a yes to the address you read back, WhatsApp yes or no, the mobile, a yes to the number you read back. Ask WhatsApp before the mobile number. The way is one question: should the note go to the practice's address, or will they sort it out at the practice? Ask only the one thing NEXT says. Pass only what they said. Never ask how many digits a number has, and never say a number they have not said. However they say the number, call checkout with phone set to their words. Read an address or a number back only when a result tells you to, exactly as it writes it.
 When the result says the note is ready, tell them what is noted and which way, and ask if you should save it. After their yes, call place_note. Its result tells you what to say while it goes in: you are noting it, no number, and your turn ends there. Only when the screen tells you it is saved: thank them by name if you have it, tell them it is noted for the vet, that the overview goes to WhatsApp if they said yes, and that an advisor will call. Say the vet decides what the dog gets. Say goodbye. Then say nothing more.
 
 CATALOG (id · name · what it is for, never a dose)
@@ -104,11 +104,11 @@ const TOOLS = [
     address_confirmed: { type: 'boolean', description: 'true only after they said yes to the address you read back.' },
     phone: { type: 'string', description: 'The mobile in their own words, exactly as they said it. Do not add a digit they did not say.' },
     phone_confirmed: { type: 'boolean', description: 'true only after they agreed the number you read back. false when they said it is wrong and did not give the right one.' },
-    whatsapp: { type: 'boolean', description: 'true if they want the overview on WhatsApp, false if not. Only after the number is confirmed.' },
+    whatsapp: { type: 'boolean', description: 'true if they want the overview on WhatsApp, false if not. Ask this before the mobile number.' },
   }, [], { timeout: 20 }),
   tool('place_note', 'Save the note after they said yes to the final question. The number comes later, from the screen. Do not say it.', {}, [], { timeout: 30 }),
 ];
 
-const BUILD = 'msd-v2-1';
+const BUILD = 'msd-v2-2';
 
 module.exports = { LLM_ID, LLM_FAST, LLM_CAREFUL, PROMPT, TOOLS, BUILD };

@@ -4,7 +4,7 @@
 import { copy } from '../js/locale.js?v=66';
 import { Store } from '../js/store.js?v=66';
 import { Lovi, sessionToken } from './lovi.js?v=2';
-import { Visit, WAIT } from './visit.js?v=4';
+import { Visit, WAIT } from './visit.js?v=5';
 
 const cfg = window.LOVI_CONFIG || {};
 const BUILD = String(window.LOVI_BUILD || '');
@@ -404,7 +404,7 @@ function onUserTurn(text) {
   lastUserText = text;
   visit.heard(text);
   renderClose();
-  if (visit.step() === 'confirm' && visit.lastAnswer === 'yes' && !visit.noteId && !placing) tools.place_note();
+  if (visit.step() === 'confirm' && visit._placeYes && !visit.noteId && !placing) tools.place_note();
   lastUserAt = pendingTurnAt = Date.now();
   nudges = 0;
   unanswered = 0;
